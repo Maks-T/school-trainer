@@ -17,18 +17,28 @@ function getSubject(id) {
     return catalog.subjects.find(s => s.id === id) || null;
 }
 
+let currentThemeSubject = null;
+
 function applySubjectTheme(subject) {
+    currentThemeSubject = subject;
     const root = document.documentElement;
     if (subject) {
-        root.style.setProperty('--primary', subject.color);
-        root.style.setProperty('--primary-hover', shade(subject.color, -12));
-        root.style.setProperty('--subject-soft', subject.colorSoft);
+        // в тёмной теме цвет предмета осветляем, а мягкий фон делаем тёмным
+        const dark = typeof isDarkTheme === 'function' && isDarkTheme();
+        const primary = dark ? shade(subject.color, 18) : subject.color;
+        root.style.setProperty('--primary', primary);
+        root.style.setProperty('--primary-hover', shade(primary, dark ? 10 : -12));
+        root.style.setProperty('--subject-soft', dark
+            ? `color-mix(in srgb, ${subject.color} 30%, #151e30)`
+            : subject.colorSoft);
     } else {
         root.style.removeProperty('--primary');
         root.style.removeProperty('--primary-hover');
         root.style.removeProperty('--subject-soft');
     }
 }
+
+document.addEventListener('themechange', () => applySubjectTheme(currentThemeSubject));
 
 // Осветлить/затемнить hex-цвет (percent > 0 — светлее, < 0 — темнее)
 function shade(hex, percent) {
