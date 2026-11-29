@@ -47,6 +47,18 @@ let activeSection = 'all'; // 'all' или индекс 0, 1, 2...
     const topic = topicList[topicIndex];
     renderChrome(topic);
 
+    // Поддерживаем прежнюю запись каталога при обновлении проекта.
+    const geometryControl = topic.module === 'geometry-control' ||
+        (subject.id === 'geometry' && topic.p === 'control-02');
+    if (geometryControl) {
+        try {
+            await mountGeometryControl(topic);
+        } catch (err) {
+            showError('Ошибка загрузки модуля геометрии. ' + err.message);
+        }
+        return;
+    }
+
     fetch(`data/${subject.id}/p${topic.p}.json`, { cache: 'no-store' })
         .then(res => {
             if (!res.ok) throw new Error('файл данных не найден');
@@ -58,6 +70,41 @@ let activeSection = 'all'; // 'all' или индекс 0, 1, 2...
         })
         .catch(err => showError('Ошибка загрузки данных параграфа. ' + err.message));
 })();
+
+async function mountGeometryControl(topic) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'geometry-control.css?v=workspace-2';
+    const stylesheet = new Promise((resolve, reject) => {
+        css.onload = resolve;
+        css.onerror = () => reject(new Error('Не удалось загрузить оформление'));
+    });
+    document.head.appendChild(css);
+
+    const cad = document.createElement('script');
+    cad.src = 'vendor/cad-blueprint/cad-blueprint.iife.js';
+    const library = new Promise(resolve => {
+        cad.onload = resolve;
+        cad.onerror = resolve; // Решение доступно даже без чертежа.
+    });
+    document.head.appendChild(cad);
+
+    const [markup, module] = await Promise.all([
+        fetch('geometry/control-view.html').then(response => {
+            if (!response.ok) throw new Error('Не найден шаблон геометрии');
+            return response.text();
+        }),
+        import('./geometry-control.js?v=workspace-2'),
+        stylesheet,
+        library,
+    ]);
+    const mount = document.getElementById('trainer-module');
+    mount.innerHTML = markup;
+    document.getElementById('trainer-container').classList.add('g-container');
+    document.getElementById('trainer-lesson').hidden = true;
+    mount.hidden = false;
+    await module.initGeometryControl(topic);
+}
 
 function showError(message) {
     document.getElementById('page-title').innerText = "Ошибка загрузки";

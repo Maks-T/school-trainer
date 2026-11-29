@@ -7,7 +7,7 @@ let catalog = null; // { grade, title, subtitle, subjects: [...] }
 
 async function loadCatalog() {
     if (catalog) return catalog;
-    const res = await fetch('data/subjects.json');
+    const res = await fetch('data/subjects.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('Реестр предметов не найден');
     catalog = await res.json();
     return catalog;
@@ -156,7 +156,9 @@ function renderSubjectPage(subject) {
                 </div>
                 <div class="topic-list">
                     ${sec.topics.map(t => `
-                        <a href="trainer.html?s=${subject.id}&p=${t.p}" class="topic-card">
+                        <a href="${subject.id === 'geometry' && t.p === 'control-02'
+                            ? 'trainer.html?s=geometry&p=control-02'
+                            : t.href || `trainer.html?s=${subject.id}&p=${t.p}`}" class="topic-card">
                             <div class="topic-num" style="background:${subject.colorSoft}; color:${subject.color};">${t.num}</div>
                             <div class="topic-info">
                                 <div class="topic-title">${t.title}</div>

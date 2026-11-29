@@ -1,0 +1,10 @@
+{
+  "name": "school-trainer",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/check-data.mjs && node scripts/check-geometry.mjs",
+    "vendor:cad": "node scripts/vendor-cad.mjs"
+  },
+  "dependencies": { "cad-blueprint": "0.3.0" },
+  "devDependencies": { "playwright-core": "1.65.1" }
+}

@@ -1034,8 +1034,9 @@ body.dock-bottom { padding-bottom: calc(var(--dock-bottom, 340px) + 16px); }
 :root[data-theme="dark"] figure img { filter: brightness(0.9); }
 
 /* Переключатель темы: системная / светлая / тёмная */
+.theme-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .theme-switch {
-    position: fixed; right: 14px; bottom: 14px; z-index: 950;
+
     display: flex; gap: 2px; padding: 3px; border-radius: 22px;
     border: 1px solid var(--border); background: var(--card-bg);
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);

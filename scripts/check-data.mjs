@@ -46,6 +46,15 @@ for (const subj of registry.subjects) {
         if (seen.has(String(t.p))) err(subj.id, `тема p=${t.p} зарегистрирована дважды`);
         seen.add(String(t.p));
         for (const k of ['p', 'num', 'title', 'desc']) if (t[k] === undefined || t[k] === '') err(subj.id, `тема p=${t.p}: нет поля ${k}`);
+        // Тема может вести на отдельный интерактивный модуль, а не на p<N>.json.
+        if (t.module === 'geometry-control') {
+            if (!existsSync(join(dir, `${t.p}.json`))) err(`${subj.id} p=${t.p}`, 'нет данных контрольной');
+            continue;
+        }
+        if (t.href) {
+            if (!existsSync(join(root, t.href))) err(`${subj.id} p=${t.p}`, `нет файла модуля ${t.href}`);
+            continue;
+        }
         const file = join(dir, `p${t.p}.json`);
         const rel = `data/${subj.id}/p${t.p}.json`;
         if (!existsSync(file)) { err(rel, 'файл не найден (тема есть в subjects.json)'); continue; }

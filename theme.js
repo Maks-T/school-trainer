@@ -62,7 +62,10 @@
             b.onclick = () => setThemeMode(m.id);
             box.appendChild(b);
         });
-        document.body.appendChild(box);
+        const bar = document.createElement('div');
+        bar.className = 'theme-bar';
+        bar.appendChild(box);
+        document.body.prepend(bar);
         apply(savedMode(), false);
     });
 })();
