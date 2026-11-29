@@ -94,7 +94,7 @@ async function mountGeometryControl(topic) {
             if (!response.ok) throw new Error('Не найден шаблон геометрии');
             return response.text();
         }),
-        import('./geometry-control.js?v=workspace-2'),
+        import('./geometry-control.js?v=choice-order-1'),
         stylesheet,
         library,
     ]);

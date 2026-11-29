@@ -241,6 +241,17 @@ try {
       .locator('[data-id]')
       .evaluateAll((nodes) => nodes.map((n) => [n.getAttribute('data-id'), n.outerHTML]));
   await page.setViewportSize({ width: 1440, height: 900 });
+  const fixedRandom = await page.evaluateHandle(() => {
+    const original = Math.random;
+    Math.random = () => 0;
+    return original;
+  });
+  await click('[data-task-index="0"]');
+  const firstChoice = page.locator('#g-step-choices [data-choice]').first();
+  assert.equal(await firstChoice.getAttribute('data-choice'), '1');
+  assert.equal(await firstChoice.locator('.g-choice-letter').textContent(), 'А.');
+  await page.evaluate(original => { Math.random = original; }, fixedRandom);
+  await fixedRandom.dispose();
   const normalDrawing = await page.locator('.g-diagram-card').boundingBox();
   const normalStep = await page.locator('#g-step-card').boundingBox();
   assert.ok(normalStep.x >= normalDrawing.x + normalDrawing.width);

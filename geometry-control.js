@@ -154,6 +154,7 @@ function renderTaskNavigation() {
 function selectTask(index) {
   gTaskIndex = index;
   gTask = activeVariant().tasks[index];
+  choiceOrder = shuffleTaskChoices(gTask);
   gStepIndex = 0; gSelected = null; gPassedCurrent = false;
   $g('g-final').hidden = true;
   $g('g-step-card').hidden = false;
@@ -170,6 +171,19 @@ function selectTask(index) {
   $g('g-prereq-links').querySelectorAll('[data-knowledge]').forEach(button => button.addEventListener('click', () => openKnowledge(button.dataset.knowledge)));
   renderCurrentStep();
 }
+let choiceOrder = [];
+
+function shuffleTaskChoices(task) {
+  return task.steps.map(step => {
+    const indices = step.options.map((_, index) => index);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    return indices;
+  });
+}
+
 function currentStep() { return gTask.steps[gStepIndex]; }
 function renderCurrentStep(solved = false) {
   const step = currentStep();
@@ -178,7 +192,7 @@ function renderCurrentStep(solved = false) {
   $g('g-step-counter').textContent = `${gStepIndex + 1} / ${gTask.steps.length}`;
   $g('g-step-prompt').textContent = step.prompt;
   $g('g-step-track').innerHTML = gTask.steps.map((_, i) => `<span class="${i <= gStepIndex ? 'done' : ''}"></span>`).join('');
-  $g('g-step-choices').innerHTML = step.options.map((option, i) => `<button type="button" class="g-choice" data-choice="${i}"><span class="g-choice-letter">${String.fromCharCode(1040 + i)}.</span><span>${escapeHtml(option)}</span></button>`).join('');
+  $g('g-step-choices').innerHTML = choiceOrder[gStepIndex].map((optionIndex, i) => `<button type="button" class="g-choice" data-choice="${optionIndex}"><span class="g-choice-letter">${String.fromCharCode(1040 + i)}.</span><span>${escapeHtml(step.options[optionIndex])}</span></button>`).join('');
   $g('g-step-choices').querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => selectChoice(Number(button.dataset.choice))));
   $g('g-step-feedback').textContent = '';
   $g('g-step-feedback').className = 'g-step-feedback';
@@ -246,6 +260,7 @@ function advanceStep() {
   }
 }
 function restartTask() {
+  choiceOrder = shuffleTaskChoices(gTask);
   gStepIndex = 0; gSelected = null; gPassedCurrent = false;
   $g('g-final').hidden = true; $g('g-step-card').hidden = false;
   renderCurrentStep();
