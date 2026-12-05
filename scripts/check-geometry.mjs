@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import * as cad from 'cad-blueprint';
 import { CadViewer } from 'cad-blueprint/viewer';
 import { chromium } from 'playwright-core';
+import { checkGeography } from './check-geography.mjs';
 import { GeometryRendererCadBlueprint } from '../geometry/cad-renderer.mjs';
 import { buildScene } from '../geometry/core.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -213,8 +214,18 @@ try {
     if (m.type() === 'error' && !(m.location().url === optionalTeacherUrl && m.text().includes('404')))
       issues.push(m.text());
   });
-  page.on('requestfailed', (req) => issues.push(req.url()));
+  // Chromium может завершить HEAD с ERR_ABORTED после получения заголовков.
+  // Учитываем только уже проверенный ответ на запрос наличия датасета.
+  const checkedProbes = new WeakSet();
+  page.on('requestfailed', (req) => {
+    if (checkedProbes.has(req) && req.failure()?.errorText === 'net::ERR_ABORTED') return;
+    issues.push(req.url());
+  });
   page.on('response', (r) => {
+    if (r.request().method() === 'HEAD' && r.url().endsWith('.teacher.json') &&
+        (r.status() === 200 || (r.url() === optionalTeacherUrl && r.status() === 404))) {
+      checkedProbes.add(r.request());
+    }
     if (r.status() >= 400 && !(r.status() === 404 && r.url() === optionalTeacherUrl))
       issues.push(r.status() + ' ' + r.url());
   });
@@ -392,10 +403,16 @@ try {
     assert.equal(await page.locator('link[href^="geometry-control.css"]').count(), 0);
     assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
       .some(entry => /geometry-control|control-view|cad-blueprint/.test(entry.name))), false);
+    if (subject.id === 'geography') {
+      assert.ok(await page.locator('#map').isVisible());
+      assert.ok(await page.locator('#trainer-lesson').isHidden());
+      continue;
+    }
     await click('[data-tab="quiz"]');
     assert.ok((await page.locator('#q-options button').count()) > 0);
   }
   assert.deepEqual(issues, []);
+  await checkGeography(browser, url, read('data/geography/africa.json').objects);
   const legacyCatalog = structuredClone(registry);
   const legacyTopic = legacyCatalog.subjects.find(s => s.id === 'geometry')
     .sections.flatMap(s => s.topics).find(t => t.p === 'control-02');

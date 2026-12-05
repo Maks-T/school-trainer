@@ -1049,3 +1049,21 @@ body.dock-bottom { padding-bottom: calc(var(--dock-bottom, 340px) + 16px); }
 .theme-switch button:hover { opacity: 1; background: var(--hover); }
 .theme-switch button.active { opacity: 1; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--primary); }
 .theme-switch button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+
+/* Оставляем больше места для карты, сохраняя навигацию и выбор темы. */
+.africa-page .container { max-width: 1160px; }
+.africa-page .trainer-topbar { justify-content: flex-start; }
+.africa-page .theme-bar { margin: 0 0 0 auto; }
+.africa-page .topic-pager[hidden] { display: none; }
+.africa-page .breadcrumbs { margin-bottom: 6px; }
+@media (max-width: 760px) {
+    body.africa-page { padding: 6px 0; }
+    .africa-page .breadcrumbs, .africa-page .trainer-topbar { padding: 0 11px; }
+    .africa-page .trainer-topbar { flex-direction: row; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .africa-page .back-link, .africa-page .crumb-current { display: none; }
+    .africa-page .breadcrumbs .crumb-sep:nth-last-child(2) { display: none; }
+    .africa-page .subject-switcher { min-width: 0; flex: 1; }
+    .africa-page .subject-switcher span { position: absolute; clip-path: inset(50%); }
+    .africa-page .subject-switcher select { min-width: 0; width: 100%; min-height: 39px; }
+}

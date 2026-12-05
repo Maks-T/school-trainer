@@ -47,6 +47,27 @@ for (const subj of registry.subjects) {
         seen.add(String(t.p));
         for (const k of ['p', 'num', 'title', 'desc']) if (t[k] === undefined || t[k] === '') err(subj.id, `тема p=${t.p}: нет поля ${k}`);
         // Тема может вести на отдельный интерактивный модуль, а не на p<N>.json.
+        if (t.module === 'africa-quest') {
+            const label = subj.id + ' p=' + t.p;
+            for (const path of ['geography/africa.js', 'geography/africa.css', 'geography/africa-view.html']) {
+                if (!existsSync(join(root, path))) err(label, 'нет файла ' + path);
+            }
+            const atlas = readJson(join(root, 'data/geography/africa.json'));
+            const map = readJson(join(root, 'data/geography/africa-map.json'));
+            if (!map?.af || !map.rest || !map.borders?.length) err(label, 'нет контуров карты');
+            const point = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+            if (!Array.isArray(atlas?.objects) || !atlas.objects.length) {
+                err(label, 'нет объектов карты');
+            } else {
+                atlas.objects.forEach((o, i) => {
+                    const min = { point: 1, line: 2, area: 3 }[o.type];
+                    if (o.id !== i || !atlas.categories?.[o.category] || !o.name || !o.tip || !o.where ||
+                        !point(o.anchor) || !min || !Array.isArray(o.points) || o.points.length < min ||
+                        !o.points.every(point)) err(label, 'проверьте данные объекта ' + i);
+                });
+            }
+            continue;
+        }
         if (t.module === 'geometry-control') {
             if (!existsSync(join(dir, `${t.p}.json`))) err(`${subj.id} p=${t.p}`, 'нет данных контрольной');
             continue;

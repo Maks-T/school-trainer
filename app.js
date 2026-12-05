@@ -47,6 +47,26 @@ let activeSection = 'all'; // 'all' или индекс 0, 1, 2...
     const topic = topicList[topicIndex];
     renderChrome(topic);
 
+    if (topic.module === 'africa-quest') {
+        const mount = document.getElementById('trainer-module');
+        const lesson = document.getElementById('trainer-lesson');
+        lesson.hidden = true;
+        try {
+            const { initAfrica } = await import('./geography/africa.js');
+            await initAfrica(mount);
+            document.body.classList.add('africa-page');
+            const themeBar = document.querySelector('.theme-bar');
+            if (themeBar) document.querySelector('.trainer-topbar').append(themeBar);
+            if (topicList.length === 1) document.getElementById('topic-pager').hidden = true;
+            mount.hidden = false;
+        } catch (err) {
+            mount.hidden = true;
+            lesson.hidden = false;
+            showError('Ошибка загрузки карты Африки. ' + err.message);
+        }
+        return;
+    }
+
     // Поддерживаем прежнюю запись каталога при обновлении проекта.
     const geometryControl = topic.module === 'geometry-control' ||
         (subject.id === 'geometry' && topic.p === 'control-02');

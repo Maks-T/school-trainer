@@ -1,0 +1,105 @@
+<header>
+  <div class="wrap bar">
+    <div class="logo">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#6044dd" />
+        <path d="m8 17 10-4 12 4 10-4v21l-10 4-12-4-10 4Z" fill="#eceaff" />
+        <path d="M18 13v21l12 4V17Z" fill="#bbaaff" />
+        <path
+          d="M32 16c0 6-8 14-8 14s-8-8-8-14a8 8 0 1 1 16 0Z"
+          fill="#ffbf49"
+          stroke="#6044dd"
+          stroke-width="2"
+        />
+        <circle cx="24" cy="16" r="3" fill="#5635c5" />
+      </svg>
+      <h1>Африка на карте</h1>
+    </div>
+    <div class="group">
+      <div class="stat" title="Верных ответов подряд без подсказки">
+        <span data-i="fire"></span><span id="streak">0</span><span class="long">подряд</span>
+      </div>
+      <button class="icon" id="sound" aria-label="Звук"></button
+      ><button
+        class="icon"
+        id="settings"
+        aria-label="Настройки раунда"
+        title="Настройки раунда"
+        data-i="tune"
+      ></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="filters">
+      <nav class="modes" aria-label="Режим игры">
+        <button data-mode="name">
+          <span data-i="quiz"></span><span class="long">Угадай название</span
+          ><span class="short">Угадай</span></button
+        ><button data-mode="find">
+          <span data-i="pin"></span><span class="long">Найди на карте</span
+          ><span class="short">Найди</span></button
+        ><button data-mode="learn"><span data-i="book"></span>Изучай</button>
+      </nav>
+      <label class="category"
+        ><span class="short" data-i="filter"></span
+        ><select id="cat" aria-label="Тема тренировки"></select
+      ></label>
+    </div>
+    <div class="layout">
+      <div class="board">
+        <svg
+          id="map"
+          xmlns="http://www.w3.org/2000/svg"
+          role="application"
+          tabindex="0"
+          aria-label="Карта Африки. Стрелки перемещают прицел, Enter выбирает место, плюс и минус меняют масштаб."
+        >
+          <g id="base"></g>
+          <g id="politics"></g>
+          <g id="features"></g>
+          <g id="labels"></g>
+          <g id="overlay"></g>
+        </svg>
+        <button
+          class="layer"
+          id="layers"
+          aria-label="Границы и названия стран"
+          title="Показать границы и названия стран"
+        >
+          <span data-i="layers"></span><span class="layerText">Страны</span>
+        </button>
+        <div class="zoom">
+          <button class="icon" id="plus" aria-label="Приблизить" data-i="plus"></button
+          ><button class="icon" id="minus" aria-label="Отдалить" data-i="minus"></button
+          ><button class="icon" id="home" aria-label="Вся карта" data-i="fit"></button>
+        </div>
+        <button
+          class="guide icon"
+          id="guide"
+          aria-label="Условные знаки и правила"
+          title="Условные знаки и правила"
+          data-i="info"
+        ></button>
+      </div>
+      <section class="card" aria-label="Задание">
+        <div class="split">
+          <span id="counter" class="eyebrow"></span><span class="score" id="score"></span>
+        </div>
+        <div id="track"></div>
+        <div id="content" aria-live="polite" aria-atomic="true"></div>
+      </section>
+    </div>
+    <div class="foot">
+      <span id="caption"></span><button class="link" id="restart">Новый раунд</button>
+    </div>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="mt">
+  <div class="split">
+    <h2 id="mt"></h2>
+    <button class="icon" id="close" aria-label="Закрыть" data-i="x"></button>
+  </div>
+  <div id="body"></div>
+</dialog>
