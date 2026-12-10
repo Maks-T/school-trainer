@@ -174,6 +174,52 @@ for (const variant of tasks.variants)
     }
   }
 
+// Самостоятельные работы на универсальной модели чертежа draw: "figure".
+const figureTopics = subject.sections.flatMap((s) => s.topics || [])
+  .filter((t) => t.module === 'geometry-control' && t.p !== 'control-02');
+assert.ok(figureTopics.some((t) => t.p === 'sr-05'), 'СР № 5 не зарегистрирована в каталоге');
+const figureSets = figureTopics.map((t) => [t, read('data/geometry/' + t.p + '.json')]);
+for (const [topic, data] of figureSets) {
+  for (const field of ['heading', 'subheading', 'sourceLabel', 'variantCaption'])
+    assert.ok(data[field], topic.p + ': нет поля ' + field);
+  for (const variant of data.variants)
+    for (const task of variant.tasks) {
+      const where = topic.p + ' ' + variant.id + '.' + task.id;
+      assert.equal(task.draw, 'figure', where);
+      assert.ok(task.statement && task.answer && task.steps?.length, where + ': неполные данные');
+      for (const id of task.knowledge || []) assert.ok(knowledge[id], where + ': нет темы ' + id);
+      assert.ok(task.figure.steps.length >= task.steps.length, where + ': мало шагов чертежа');
+      for (const [i, step] of task.steps.entries()) {
+        assert.ok(step.prompt && step.explain && step.hint && step.options?.length === 3, where + ' шаг ' + (i + 1));
+        assert.ok(Number.isInteger(step.correct) && step.correct >= 0 && step.correct < 3, where + ' correct');
+        assert.equal(step.drawStep, i + 1, where + ' drawStep');
+      }
+      const P = task.figure.points;
+      const vec = (a, b) => [P[a][0] - P[b][0], P[a][1] - P[b][1]];
+      for (const [name, value] of Object.entries(task.figure.checks?.angles || {})) {
+        const [a, v, b] = [...name], u = vec(a, v), w = vec(b, v);
+        const deg = Math.acos((u[0] * w[0] + u[1] * w[1]) / Math.hypot(...u) / Math.hypot(...w)) * 180 / Math.PI;
+        assert.ok(Math.abs(deg - value) < 0.05, where + ' ∠' + name + ' = ' + deg.toFixed(2) + ', ожидалось ' + value);
+      }
+      for (const [l1, l2] of task.figure.checks?.parallel || []) {
+        const a = vec(l1[1], l1[0]), b = vec(l2[1], l2[0]);
+        const sin = (a[0] * b[1] - a[1] * b[0]) / Math.hypot(...a) / Math.hypot(...b);
+        assert.ok(Math.abs(sin) < 2e-4, where + ': ' + l1 + ' не параллельна ' + l2);
+      }
+      let last;
+      for (let step = 0; step <= task.steps.length; step++) {
+        const doc = adapter.documentFor(buildScene(task, step));
+        const entities = doc.requireSheet().entities;
+        assert.equal(new Set(entities.map((e) => e.id)).size, entities.length, where + ': повтор id');
+        const svg = cad.renderSvg(doc);
+        assert.ok(svg.includes('data-layer="Base"') && !/NaN|Infinity|undefined/.test(svg), where + ' шаг ' + step);
+        assert.notEqual(svg, last, where + ': шаг ' + step + ' не меняет чертёж');
+        last = svg;
+        states++;
+      }
+    }
+}
+
 const mime = {
   html: 'text/html',
   js: 'text/javascript',
@@ -388,6 +434,37 @@ try {
   await diagram.waitFor();
   assert.equal(await page.locator('#g-progress').textContent(), '0 / 20 задач');
   assert.ok(await page.locator('#g-reset-progress').isDisabled());
+
+  for (const [topic, data] of figureSets) {
+    const total = data.variants.reduce((n, v) => n + v.tasks.length, 0);
+    await page.goto(url + '/subject.html?s=geometry');
+    await page.locator('a[href="trainer.html?s=geometry&p=' + topic.p + '"]').click();
+    await diagram.waitFor();
+    assert.equal(await page.locator('#g-heading').textContent(), data.heading);
+    assert.equal(await page.locator('#g-source').textContent(), data.sourceLabel);
+    assert.equal(await page.locator('#g-progress').textContent(), '0 / ' + total + ' задач');
+    for (const variant of data.variants) {
+      await click('[data-variant="' + variant.id + '"]');
+      for (const [index, task] of variant.tasks.entries()) {
+        await click('[data-task-index="' + index + '"]');
+        assert.equal(await page.locator('#g-problem-text').textContent(), task.statement);
+        for (const [i, step] of task.steps.entries()) {
+          await click('[data-choice="' + step.correct + '"]');
+          await click('#g-check-btn');
+          assert.deepEqual((await snapshot()).map((row) => row[0]), buildScene(task, i + 1).objects.map((o) => o.id));
+          await click('#g-next-btn');
+        }
+        assert.equal(await page.locator('#g-final-answer').textContent(), task.answer);
+      }
+      console.log('Chromium · ' + topic.num + ' · вариант ' + variant.id + ' · ' + variant.tasks.length + '/' + variant.tasks.length);
+    }
+    await page.reload();
+    await diagram.waitFor();
+    assert.equal(await page.locator('#g-progress').textContent(), total + ' / ' + total + ' задач');
+  }
+  await page.goto(url + '/trainer.html?s=geometry&p=control-02');
+  await diagram.waitFor();
+  assert.equal(await page.locator('#g-progress').textContent(), '0 / 20 задач');
 
   assert.deepEqual(issues, []);
   for (const subject of registry.subjects.filter((s) => s.status === 'ready' && s.id !== 'geometry')) {

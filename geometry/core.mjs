@@ -272,6 +272,30 @@ function proof(draw, step) {
   return s;
 }
 
+// Универсальная модель: точки, прямые, дуги углов и подписи задаются в task.figure.
+// base рисуется всегда, steps[i] добавляется начиная с состояния i + 1.
+function figure(task, step) {
+  const f = task.figure;
+  const s = new Scene(f.points);
+  const parts = [f.base || {}, ...(f.steps || []).slice(0, step)];
+  for (const part of parts)
+    for (const [name, second] of part.areas || []) s.area(name, second);
+  for (const part of parts) {
+    for (const [center, radius] of part.circles || [])
+      s.add('circle', 'circle-' + center, 'Base', [s.points[center], radius]);
+    for (const [name, layer] of part.lines || []) s.side(name, layer || 'Base');
+    for (const [name, count, t] of part.ticks || []) s.ticks(name, count, t);
+    for (const [name, count, radius, number] of part.angles || []) s.angle(name, count, radius, number);
+    for (const t of part.texts || []) s.label('text-' + t.id, t.at, t.text, t.layer || 'Labels', { height: 12 });
+  }
+  for (const [name, offset] of Object.entries(f.vertices || {})) {
+    const p = s.points[name];
+    s.add('circle', 'point-' + name, 'Base', [p, 2.5], { fill: 'solid' });
+    s.label('label-' + name, move(p, offset, 1), name);
+  }
+  return s;
+}
+
 function measurements(scene, task, step) {
   const { points } = scene;
   const center = Object.values(points).reduce((p, q) => move(p, q, 1 / Object.keys(points).length), [0, 0]);
@@ -297,7 +321,8 @@ function measurements(scene, task, step) {
 function construct(task, step) {
   const draw = task.draw;
   let s;
-  if (draw.startsWith('cross-')) s = crossing(draw, step);
+  if (draw === 'figure') s = figure(task, step);
+  else if (draw.startsWith('cross-')) s = crossing(draw, step);
   else if (draw.startsWith('quad-')) s = quadrilateral(draw, step);
   else if (draw.startsWith('iso-')) s = cevian(task, step);
   else if (draw.startsWith('equal-angles')) s = equalAngles(task, step);

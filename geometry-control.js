@@ -1,10 +1,12 @@
-import {buildScene} from './geometry/core.mjs';
+import {buildScene} from './geometry/core.mjs?v=sr05-1';
 import {GeometryRendererCadBlueprint} from './geometry/cad-renderer.mjs';
 
 const G_KNOWLEDGE_URL = 'data/geometry/knowledge.json';
-const G_STORAGE_KEY = 'school-trainer.geometry.control02.completed.v1';
+// Ключ control-02 сохранён прежним, чтобы не потерять уже решённые задачи.
+const gStorageKey = p => p === 'control-02' ? 'school-trainer.geometry.control02.completed.v1' : `school-trainer.geometry.${p}.completed.v1`;
+let G_STORAGE_KEY = gStorageKey('control-02');
 let gData = null, gKnowledge = null, gVariant = 1, gTask = null, gTaskIndex = 0, gStepIndex = 0;
-let gSelected = null, gPassedCurrent = false, gCompleted = loadCompleted();
+let gSelected = null, gPassedCurrent = false, gCompleted = {};
 
 function loadCompleted() {
   try { return JSON.parse(localStorage.getItem(G_STORAGE_KEY) || '{}'); }
@@ -17,12 +19,15 @@ const $g = id => document.getElementById(id);
 
 export async function initGeometryControl(topic) {
   try {
+    G_STORAGE_KEY = gStorageKey(topic.p);
+    gCompleted = loadCompleted();
     document.documentElement.style.setProperty('--primary', '#7c3aed');
     document.documentElement.style.setProperty('--primary-hover', '#6d28d9');
     document.documentElement.style.setProperty('--subject-soft', '#ede9fe');
     const [tasksRes, knowledgeRes] = await Promise.all([fetch('data/geometry/' + encodeURIComponent(topic.p) + '.json'), fetch(G_KNOWLEDGE_URL)]);
     if (!tasksRes.ok || !knowledgeRes.ok) throw new Error('Не удалось загрузить данные геометрии');
     [gData, gKnowledge] = await Promise.all([tasksRes.json(), knowledgeRes.json()]);
+    fillHeader();
     renderVariantCards();
     updateProgress();
     bindGeometryEvents();
@@ -94,7 +99,7 @@ function bindGeometryEvents() {
   $g('g-back-btn').addEventListener('click', previousStep);
   $g('g-restart-btn').addEventListener('click', restartTask);
   $g('g-reset-progress').addEventListener('click', () => {
-    if (!window.confirm('Сбросить прогресс всех четырёх вариантов этой контрольной?')) return;
+    if (!window.confirm('Сбросить прогресс всех вариантов этой работы?')) return;
     gCompleted = {};
     saveCompleted();
     updateProgress();
@@ -107,21 +112,38 @@ function bindGeometryEvents() {
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeKnowledge(); });
 }
 
+function fillHeader() {
+  const text = (id, value) => { if (value && $g(id)) $g(id).textContent = value; };
+  text('g-source', gData.sourceLabel);
+  text('g-heading', gData.heading);
+  text('g-subheading', gData.subheading);
+  text('g-variant-caption', gData.variantCaption);
+}
+function totalTasks() { return gData ? gData.variants.reduce((n, v) => n + v.tasks.length, 0) : 0; }
+function solvedCount() {
+  if (!gData) return 0;
+  return gData.variants.reduce((n, v) => n + v.tasks.filter(t => gCompleted[taskKey(v.id, t.id)]).length, 0);
+}
+function tasksWord(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'задание';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'задания';
+  return 'заданий';
+}
 function renderVariantCards() {
-  const completedCount = Object.keys(gCompleted).filter(k => gCompleted[k]).length;
+  const completedCount = solvedCount();
   $g('g-variants').innerHTML = gData.variants.map(v => {
     const count = v.tasks.filter(t => gCompleted[taskKey(v.id, t.id)]).length;
     return `<button class="g-variant ${v.id === gVariant ? 'active' : ''}" type="button" data-variant="${v.id}">
-      <strong>Вариант ${v.id}</strong><small>5 заданий · полный разбор</small><span class="g-variant-count">${count} / 5 решено</span></button>`;
+      <strong>Вариант ${v.id}</strong><small>${v.tasks.length} ${tasksWord(v.tasks.length)} · полный разбор</small><span class="g-variant-count">${count} / ${v.tasks.length} решено</span></button>`;
   }).join('');
   $g('g-variants').querySelectorAll('[data-variant]').forEach(button => button.addEventListener('click', () => selectVariant(Number(button.dataset.variant))));
-  $g('g-progress').textContent = `${completedCount} / 20 задач`;
+  $g('g-progress').textContent = `${completedCount} / ${totalTasks()} задач`;
   $g('g-reset-progress').disabled = completedCount === 0;
 }
 function taskKey(variant, task) { return `${variant}-${task}`; }
 function updateProgress() {
-  const count = Object.keys(gCompleted).filter(k => gCompleted[k]).length;
-  $g('g-progress').textContent = `${count} / 20 задач`;
+  $g('g-progress').textContent = `${solvedCount()} / ${totalTasks()} задач`;
   if (gData) renderVariantCards();
 }
 function selectVariant(id, options = {}) {
