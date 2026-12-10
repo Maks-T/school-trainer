@@ -48,3 +48,19 @@
 @media (max-width:1049px) {
   #g-diagram { min-height:0; }
 }
+
+/* Алгебра: цепочка преобразований вместо чертежа и ввод ответа */
+#g-diagram.g-chain { height:auto; min-height:clamp(110px, 20dvh, 260px); padding:.9rem 1rem; overflow-x:auto; display:flex; flex-direction:column; align-items:flex-start; gap:.45rem; background:var(--subject-soft); text-align:left; }
+.g-chain-line { font-family:"Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size:clamp(1.1rem, 2.2vw, 1.45rem); line-height:1.35; white-space:nowrap; display:flex; gap:.5rem; align-items:baseline; padding:.15rem .5rem; border-radius:8px; }
+.g-chain-eq { color:var(--text-muted); min-width:.9em; }
+.g-chain-t { font-family:inherit; font-size:1rem; font-style:italic; color:var(--text-muted); white-space:normal; }
+.g-chain-line.new { background:var(--card-bg); box-shadow:inset 3px 0 0 var(--primary); }
+.g-expanded #g-diagram.g-chain { height:auto; }
+.g-answer { display:flex; flex-direction:column; gap:.5rem; }
+.g-answer-input { font-family:"Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size:1.25rem; padding:.6rem .75rem; border:2px solid var(--border); border-radius:10px; background:var(--card-bg); color:inherit; width:100%; box-sizing:border-box; }
+.g-answer-input:focus { outline:none; border-color:var(--primary); }
+.g-answer-input.correct { border-color:#16a34a; }
+.g-answer-keys { display:flex; flex-wrap:wrap; gap:.35rem; }
+.g-answer-key { min-width:2.6rem; font-family:"Cambria Math", "STIX Two Math", "Times New Roman", serif; padding:.3rem .5rem; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:inherit; cursor:pointer; font-size:1rem; }
+.g-answer-help { margin:0; font-size:.8rem; color:var(--text-muted); }
+.g-choice-fallback { margin-top:.5rem; padding:.35rem .7rem; font-size:.85rem; }

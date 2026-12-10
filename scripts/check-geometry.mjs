@@ -467,7 +467,39 @@ try {
   assert.equal(await page.locator('#g-progress').textContent(), '0 / 20 задач');
 
   assert.deepEqual(issues, []);
-  for (const subject of registry.subjects.filter((s) => s.status === 'ready' && s.id !== 'geometry')) {
+  // Алгебра: решебник СР 2.6 в режиме цепочки, последний шаг вводится с клавиатуры.
+  const algebra = read('data/algebra/sr-2-6.json');
+  await page.goto(url + '/subject.html?s=algebra');
+  await page.locator('a[href="trainer.html?s=algebra&p=sr-2-6"]').click();
+  await page.locator('#g-diagram .g-chain-line').first().waitFor();
+  assert.equal(await page.locator('script[src*="cad-blueprint"]').count(), 0);
+  for (const variant of algebra.variants) {
+    await click('[data-variant="' + variant.id + '"]');
+    for (const [index, task] of variant.tasks.entries()) {
+      await click('[data-task-index="' + index + '"]');
+      assert.equal(await page.locator('#g-problem-text').textContent(), task.statement);
+      for (const [i, step] of task.steps.entries()) {
+        if (task.input && i === task.steps.length - 1) {
+          await page.fill('#g-answer-input', task.steps.at(-1).options[1]);
+          await click('#g-check-btn');
+          assert.ok(await page.locator('#g-step-feedback.bad').isVisible(), 'неверный ввод принят ' + variant.id + '.' + task.id);
+          await page.fill('#g-answer-input', task.input.display);
+        } else await click('[data-choice="' + step.correct + '"]');
+        await click('#g-check-btn');
+        assert.equal(await page.locator('#g-diagram .g-chain-line').count(), i + 2);
+        await click('#g-next-btn');
+      }
+      assert.equal(await page.locator('#g-final-answer').textContent(), task.answer);
+    }
+    console.log('Chromium · алгебра СР 2.6 · вариант ' + variant.label + ' · ' + variant.tasks.length + '/' + variant.tasks.length);
+  }
+  await page.reload();
+  await page.locator('#g-progress').waitFor();
+  assert.equal(await page.locator('#g-progress').textContent(), '60 / 60 задач');
+  assert.deepEqual(issues, []);
+
+  for (const subject of registry.subjects.filter((s) => s.status === 'ready' && s.id !== 'geometry' &&
+      !s.sections.flatMap((x) => x.topics)[0]?.module?.endsWith('-control'))) {
     await page.goto(url + '/subject.html?s=' + subject.id);
     const link = page.locator('a[href*="trainer.html"]').first();
     await link.waitFor();

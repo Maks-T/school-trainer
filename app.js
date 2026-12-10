@@ -68,13 +68,14 @@ let activeSection = 'all'; // 'all' или индекс 0, 1, 2...
     }
 
     // Поддерживаем прежнюю запись каталога при обновлении проекта.
-    const geometryControl = topic.module === 'geometry-control' ||
+    // algebra-control — тот же пошаговый решебник, вместо чертежа цепочка преобразований.
+    const geometryControl = topic.module === 'geometry-control' || topic.module === 'algebra-control' ||
         (subject.id === 'geometry' && topic.p === 'control-02');
     if (geometryControl) {
         try {
             await mountGeometryControl(topic);
         } catch (err) {
-            showError('Ошибка загрузки модуля геометрии. ' + err.message);
+            showError('Ошибка загрузки решебника. ' + err.message);
         }
         return;
     }
@@ -94,27 +95,31 @@ let activeSection = 'all'; // 'all' или индекс 0, 1, 2...
 async function mountGeometryControl(topic) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'geometry-control.css?v=workspace-2';
+    css.href = 'geometry-control.css?v=chain-1';
     const stylesheet = new Promise((resolve, reject) => {
         css.onload = resolve;
         css.onerror = () => reject(new Error('Не удалось загрузить оформление'));
     });
     document.head.appendChild(css);
 
-    const cad = document.createElement('script');
-    cad.src = 'vendor/cad-blueprint/cad-blueprint.iife.js';
-    const library = new Promise(resolve => {
-        cad.onload = resolve;
-        cad.onerror = resolve; // Решение доступно даже без чертежа.
-    });
-    document.head.appendChild(cad);
+    // Библиотека чертежей нужна только геометрии.
+    let library = Promise.resolve();
+    if (topic.module !== 'algebra-control') {
+        const cad = document.createElement('script');
+        cad.src = 'vendor/cad-blueprint/cad-blueprint.iife.js';
+        library = new Promise(resolve => {
+            cad.onload = resolve;
+            cad.onerror = resolve; // Решение доступно даже без чертежа.
+        });
+        document.head.appendChild(cad);
+    }
 
     const [markup, module] = await Promise.all([
         fetch('geometry/control-view.html').then(response => {
             if (!response.ok) throw new Error('Не найден шаблон геометрии');
             return response.text();
         }),
-        import('./geometry-control.js?v=sr05-1'),
+        import('./geometry-control.js?v=chain-1'),
         stylesheet,
         library,
     ]);
@@ -123,7 +128,7 @@ async function mountGeometryControl(topic) {
     document.getElementById('trainer-container').classList.add('g-container');
     document.getElementById('trainer-lesson').hidden = true;
     mount.hidden = false;
-    await module.initGeometryControl(topic);
+    await module.initGeometryControl(topic, subject);
 }
 
 function showError(message) {

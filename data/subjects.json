@@ -268,13 +268,26 @@
       "color": "#2563eb",
       "colorSoft": "#dbeafe",
       "description": "Вычисления, уравнения и основы алгебраического мышления",
-      "status": "planned",
+      "status": "ready",
       "sources": [
         "algebra_7",
         "algebra_conspect_7",
         "algebra_control_7"
       ],
-      "sections": []
+      "sections": [
+        {
+          "title": "Самостоятельные работы",
+          "topics": [
+            {
+              "p": "sr-2-6",
+              "num": "СР 2.6",
+              "title": "Произведение суммы и разности двух выражений",
+              "desc": "Все 6 вариантов · 60 задач · разность квадратов, разложение на множители, вычисления; пошаговые решения и ввод ответа",
+              "module": "algebra-control"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "geometry",

@@ -68,8 +68,9 @@ for (const subj of registry.subjects) {
             }
             continue;
         }
-        if (t.module === 'geometry-control') {
+        if (t.module === 'geometry-control' || t.module === 'algebra-control') {
             if (!existsSync(join(dir, `${t.p}.json`))) err(`${subj.id} p=${t.p}`, 'нет данных контрольной');
+            if (t.module === 'algebra-control' && !existsSync(join(dir, 'knowledge.json'))) err(`${subj.id} p=${t.p}`, 'нет справочника knowledge.json');
             continue;
         }
         if (t.href) {
