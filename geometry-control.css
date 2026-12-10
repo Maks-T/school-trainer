@@ -64,3 +64,25 @@
 .g-answer-key { min-width:2.6rem; font-family:"Cambria Math", "STIX Two Math", "Times New Roman", serif; padding:.3rem .5rem; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:inherit; cursor:pointer; font-size:1rem; }
 .g-answer-help { margin:0; font-size:.8rem; color:var(--text-muted); }
 .g-choice-fallback { margin-top:.5rem; padding:.35rem .7rem; font-size:.85rem; }
+
+/* Выделение текста самого задания в вариантах */
+.g-problem-text {
+  font-size:1.14rem;
+  font-weight:600;
+  line-height:1.5;
+  color:var(--text,#0f172a);
+  margin:12px 0 14px;
+  padding:12px 16px;
+  border-radius:12px;
+  background:color-mix(in srgb, var(--primary) 8%, var(--card-bg,#fff));
+  border:1px solid color-mix(in srgb, var(--primary) 26%, var(--border,#e2e8f0));
+  border-left:4px solid var(--primary);
+  box-shadow:0 2px 10px color-mix(in srgb, var(--primary) 8%, transparent);
+}
+:root[data-theme="dark"] .g-problem-text {
+  background:color-mix(in srgb, var(--primary) 16%, var(--card-bg,#151e30));
+  border-color:color-mix(in srgb, var(--primary) 38%, var(--border,#263449));
+  border-left-color:var(--primary);
+  box-shadow:none;
+}
+
