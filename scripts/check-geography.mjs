@@ -40,8 +40,22 @@ export async function checkGeography(browser, url, objects) {
     assert.equal(await el('#study option').count(), objects.length);
     await tap('#layers');
     assert.ok(await el('#politics').isVisible());
-    await tap('#layers');
     await tap('[data-mode="find"]');
+    const question = await el('#content h2').innerText();
+    await tap('#outline');
+    assert.equal(await el('#outline').getAttribute('aria-pressed'), 'true');
+    assert.ok(await el('#outline-base path[fill="#fff"]').isVisible());
+    assert.ok(await el('#outline-water').isVisible());
+    assert.ok(await el('#outline-borders').isVisible());
+    assert.equal(await el('#features').evaluate(e => getComputedStyle(e).display), 'none');
+    assert.equal(await el('#labels text').count(), 0);
+    assert.equal(await el('#overlay > *').count(), 0);
+    assert.equal(await el('#content h2').innerText(), question);
+    await page.reload();
+    await el('#outline-water').waitFor();
+    assert.equal(await el('#content h2').innerText(), question);
+    await tap('#layers');
+    assert.equal(await el('#outline-borders').evaluate(e => getComputedStyle(e).display), 'none');
     await tap('#plus');
     assert.ok(await el('#minus').isEnabled());
     await tap('#home');
@@ -64,6 +78,9 @@ export async function checkGeography(browser, url, objects) {
     }
     assert.equal(await el('#reverse').count(), 1);
     await tap('#reverse');
+    await tap('#outline');
+    assert.notEqual(await el('#features').evaluate(e => getComputedStyle(e).display), 'none');
+    assert.equal(await el('#outline-base').evaluate(e => getComputedStyle(e).display), 'none');
     for (const [width, height] of [[320, 568], [844, 390], [1366, 850]]) {
       await page.setViewportSize({width, height});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

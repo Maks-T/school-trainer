@@ -56,9 +56,13 @@
           tabindex="0"
           aria-label="Карта Африки. Стрелки перемещают прицел, Enter выбирает место, плюс и минус меняют масштаб."
         >
+          <defs id="map-defs"></defs>
           <g id="base"></g>
+          <g id="outline-base" hidden></g>
           <g id="politics"></g>
+          <g id="outline-borders" hidden></g>
           <g id="features"></g>
+          <g id="outline-water" hidden></g>
           <g id="labels"></g>
           <g id="overlay"></g>
         </svg>
@@ -69,6 +73,9 @@
           title="Показать границы и названия стран"
         >
           <span data-i="layers"></span><span class="layerText">Страны</span>
+        </button>
+        <button class="outline-toggle" id="outline" type="button" aria-label="Контурная карта" aria-pressed="false">
+          <span data-i="outline"></span><span class="long">Контурная карта</span><span class="short">Контур</span>
         </button>
         <div class="zoom">
           <button class="icon" id="plus" aria-label="Приблизить" data-i="plus"></button

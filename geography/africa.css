@@ -223,6 +223,7 @@ select {
   cursor: grabbing;
 }
 .layer,
+.outline-toggle,
 .zoom,
 .guide {
   position: absolute;
@@ -230,6 +231,10 @@ select {
 .layer {
   top: 15px;
   left: 15px;
+}
+.outline-toggle {
+  top: 15px;
+  right: 15px;
 }
 .zoom {
   right: 15px;
@@ -637,6 +642,10 @@ dialog .icon {
   .layer {
     top: 8px;
     left: 8px;
+  }
+  .outline-toggle {
+    top: 8px;
+    right: 8px;
   }
   .board button {
     font-size: 12px;

@@ -71,6 +71,7 @@ function initGame(root, { categories, objects }, geo) {
     fire: 'M13 2c1 6-4 6-2 11-2-1-3-3-3-5-9 10 0 16 6 13 6-2 7-10-1-19Z',
     on: 'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 5q6 7 0 14',
     off: 'M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5',
+    outline: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
     layers: 'm12 3 10 5-10 5L2 8z M2 12l10 5 10-5M2 16l10 5 10-5',
     plus: 'M5 12h14M12 5v14',
     minus: 'M5 12h14',
@@ -106,7 +107,7 @@ function initGame(root, { categories, objects }, geo) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // Подложка и условные знаки рисуются один раз.
   function baseMap() {
-    let s = `<defs>
+    $('map-defs').innerHTML = `
  <linearGradient id="sea" x2=".9" y2="1"><stop stop-color="#c0ebee"/><stop offset="1" stop-color="#8fcede"/></linearGradient>
  <linearGradient id="sand" x2=".4" y2="1"><stop stop-color="#f9dea0"/><stop offset="1" stop-color="#f3bd6b"/></linearGradient>
  <linearGradient id="land" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="750"><stop stop-color="#adce92"/><stop offset=".12" stop-color="#f5da99"/><stop offset=".28" stop-color="#f5ce80"/><stop offset=".37" stop-color="#d7d889"/><stop offset=".49" stop-color="#80bf89"/><stop offset=".61" stop-color="#9ac981"/><stop offset=".78" stop-color="#e4cf86"/><stop offset=".91" stop-color="#e4bc76"/><stop offset="1" stop-color="#b8c783"/></linearGradient>
@@ -115,7 +116,8 @@ function initGame(root, { categories, objects }, geo) {
  <pattern id="woods" width="34" height="31" patternUnits="userSpaceOnUse"><path d="m4 12 4-7 4 7m6 12 4-7 4 7" fill="none" stroke="#398465" stroke-width="2" opacity=".6"/></pattern>
  <clipPath id="clip"><path d="${geo.af}" fill-rule="evenodd"/></clipPath>
  <g id="mount"><path d="m-14 9 13-22 15 22Z" fill="#ab6943" stroke="#805034" stroke-width="1.4"/><path d="m-1-12 1 20h12Z" fill="#844b32"/><path d="m-7-2 6-10 7 10-5-2-2 3-2-3Z" fill="#fff1ce"/></g>
- </defs><rect x="-1700" y="-850" width="4250" height="2500" fill="url(#sea)"/><rect x="-1700" y="-850" width="4250" height="2500" fill="url(#grid)"/>
+ `;
+    let s = `<rect x="-1700" y="-850" width="4250" height="2500" fill="url(#sea)"/><rect x="-1700" y="-850" width="4250" height="2500" fill="url(#grid)"/>
  <path d="${geo.rest}" fill="#d6dfbf" stroke="#86a99b" stroke-width="1.5"/>
  <path d="${geo.af}" fill="#daf4e7" stroke="#75c4d3" stroke-width="18" stroke-linejoin="round" opacity=".64"/><path d="${geo.af}" fill="url(#land)" stroke="#e1f6d9" stroke-width="7" stroke-linejoin="round"/>
  <g clip-path="url(#clip)">`;
@@ -161,6 +163,29 @@ function initGame(root, { categories, objects }, geo) {
           colors[i % colors.length] +
           '" stroke="#676956" stroke-width="1.4" fill-rule="evenodd"/>',
       )
+      .join('');
+  }
+  function outlineMap() {
+    const coastline = 'stroke="#54869c" stroke-width="1.5" fill-rule="evenodd"';
+    $('outline-base').innerHTML = `<rect x="-1700" y="-850" width="4250" height="2500" fill="#e0f1f7"/>
+      <path d="${geo.rest}" fill="#f6f9fa" ${coastline}/>
+      <path d="${geo.af}" fill="#fff" ${coastline}/>
+      <rect x="-1700" y="-850" width="4250" height="2500" fill="url(#grid)" opacity=".5"/>
+      <path d="M-600 400H1550" fill="none" stroke="#87a8b8" stroke-width="1.3" stroke-dasharray="7 7"/>
+      <text x="40" y="390" font-size="17" fill="#52768a">Экватор</text>`;
+    $('outline-borders').innerHTML = geo.borders
+      .map(([, path]) => `<path d="${path}" fill="none" stroke="#a4b8c4" stroke-width="1"/>`)
+      .join('');
+    $('outline-water').innerHTML = objects
+      .map((object) => {
+        if (object.category === 'river' || object.category === 'canal') {
+          return line(object, 'stroke="#73b2d0" stroke-width="1.5"');
+        }
+        if (object.category === 'lake') {
+          return poly(object, 'fill="#e0f1f7" stroke="#73b2d0" stroke-width="1"');
+        }
+        return '';
+      })
       .join('');
   }
   function feature(o) {
@@ -213,6 +238,7 @@ function initGame(root, { categories, objects }, geo) {
     );
   }
   baseMap();
+  outlineMap();
   $('features').innerHTML = objects.map(feature).join('');
   // Состояние раундов и повторение ошибок.
   const key = 'school-trainer:geography:africa:v1',
@@ -222,6 +248,7 @@ function initGame(root, { categories, objects }, geo) {
       len: 10,
       sound: false,
       pol: false,
+      outline: false,
       weak: [],
       seen: [],
       best: 0,
@@ -616,6 +643,11 @@ function initGame(root, { categories, objects }, geo) {
     save();
     draw();
   };
+  $('outline').onclick = () => {
+    st.outline = !st.outline;
+    save();
+    draw();
+  };
   function modal(title, html) {
     $('mt').textContent = title;
     $('body').innerHTML = html;
@@ -633,7 +665,7 @@ function initGame(root, { categories, objects }, geo) {
   $('guide').onclick = () =>
     modal(
       'Как играть',
-      '<p><b>Угадай</b> название места под фиолетовой меткой. На компьютере можно нажать цифру от 1 до 4.</p><p><b>Найди</b> место и нажми на него. Карту можно двигать и увеличивать двумя пальцами.</p><p><b>Изучай</b> карту без счёта. Кнопка «Страны» покажет границы. Приблизь карту для мелких подписей. Тему можно выбрать кнопкой фильтра рядом с режимами игры.</p><p>В конце раунда повтори ошибки, пропуски и ответы с подсказкой. Они также доступны в настройках.</p><div class="legend"><span class="sw" style="color:#bb783c">▲</span>Горы и вулканы<span class="sw" style="color:#da9c40">▰</span>Пустыни с узором из дюн<span class="sw" style="color:#167bba">≈</span>Реки и озёра<span class="sw" style="color:#167bba">▣</span>Водопады<span class="sw" style="color:#d9533d">➜</span>Тёплые течения<span class="sw" style="color:#206cb8">➜</span>Холодные течения<span class="sw">●</span>Мысы и узкий пролив</div><p class="small">Карта схематичная. Положение объектов и границы приблизительны. Для точной проверки используй атлас. Береговая линия и границы взяты из Natural Earth, масштаб 1:50 млн.</p>',
+      '<p><b>Угадай</b> название места под фиолетовой меткой. На компьютере можно нажать цифру от 1 до 4.</p><p><b>Найди</b> место и нажми на него. Карту можно двигать и увеличивать двумя пальцами.</p><p><b>Изучай</b> карту без счёта. «Контурная карта» убирает рельеф и условные знаки. Кнопка «Страны» добавляет границы. На контурной карте они показаны без названий. Приблизь карту для мелких подписей. Тему можно выбрать кнопкой фильтра рядом с режимами игры.</p><p>В конце раунда повтори ошибки, пропуски и ответы с подсказкой. Они также доступны в настройках.</p><div class="legend"><span class="sw" style="color:#bb783c">▲</span>Горы и вулканы<span class="sw" style="color:#da9c40">▰</span>Пустыни с узором из дюн<span class="sw" style="color:#167bba">≈</span>Реки и озёра<span class="sw" style="color:#167bba">▣</span>Водопады<span class="sw" style="color:#d9533d">➜</span>Тёплые течения<span class="sw" style="color:#206cb8">➜</span>Холодные течения<span class="sw">●</span>Мысы и узкий пролив</div><p class="small">Карта схематичная. Положение объектов и границы приблизительны. Для точной проверки используй атлас. Береговая линия и границы взяты из Natural Earth, масштаб 1:50 млн.</p>',
     );
   function settings() {
     let m = weak(),
@@ -785,7 +817,7 @@ function initGame(root, { categories, objects }, geo) {
     );
   }
   function countryLabels() {
-    if (!st.pol) return '';
+    if (!st.pol || st.outline) return '';
     let rects = [],
       s = '',
       fs = svg.clientWidth < 500 ? 11 : 13;
@@ -812,13 +844,22 @@ function initGame(root, { categories, objects }, geo) {
     $('plus').disabled = z >= 6;
     $('minus').disabled = z <= 1;
     $('layers').setAttribute('aria-pressed', st.pol);
-    $('politics').style.display = st.pol ? '' : 'none';
+    $('outline').setAttribute('aria-pressed', st.outline);
+    const countryControl = st.outline ? 'Границы стран' : 'Границы и названия стран';
+    $('layers').setAttribute('aria-label', countryControl);
+    $('layers').title = countryControl;
+    $('base').toggleAttribute('hidden', st.outline);
+    $('outline-base').toggleAttribute('hidden', !st.outline);
+    $('outline-borders').toggleAttribute('hidden', !st.outline || !st.pol);
+    $('outline-water').toggleAttribute('hidden', !st.outline);
+    $('politics').style.display = st.pol && !st.outline ? '' : 'none';
+    $('features').style.display = st.outline ? 'none' : '';
     $('labels').innerHTML = countryLabels();
     let o = cur(),
       s = '',
       ask = st.mode === 'find' && !done() && !answered();
     svg.classList.toggle('aim', ask || learn());
-    if (learn()) {
+    if (learn() && !st.outline) {
       for (let x of pool())
         if (x !== o)
           s += at(x.anchor, '<circle r="5" fill="#5941bf" stroke="white" stroke-width="1.8"/>', k);
