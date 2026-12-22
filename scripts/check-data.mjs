@@ -87,7 +87,8 @@ for (const subj of registry.subjects) {
         if (!d.title) err(rel, 'нет title');
         if (t.mode === 'assessment') {
             if (!Array.isArray(d.quiz) || !d.quiz.length) err(rel, 'нет вопросов контрольной');
-            if (!existsSync(join(dir, `p${t.p}.teacher.json`))) err(rel, 'нет датасета учителя');
+            // "teacher": false в теме — обобщение без режима учителя.
+            if (t.teacher !== false && !existsSync(join(dir, `p${t.p}.teacher.json`))) err(rel, 'нет датасета учителя');
         } else if (!Array.isArray(d.sections) || !d.sections.length) err(rel, 'нет sections');
 
         const images = [];
